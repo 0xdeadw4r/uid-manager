@@ -18,7 +18,7 @@ const nowpayments = require('./services/nowpayments');
 
 const app = express();
 app.set('trust proxy', 1);
-const PORT = process.env.PORT || 3000;
+const PORT = process.env.PORT || 5000;
 
 app.get('/health', (req, res) => {
   res.status(200).json({
@@ -67,8 +67,14 @@ app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({ extended: true }));
 app.use(express.static('public'));
 
+if (!process.env.SESSION_SECRET) {
+  console.error('❌ FATAL: SESSION_SECRET environment variable is required for security!');
+  console.error('❌ Application will not start without SESSION_SECRET');
+  process.exit(1);
+}
+
 app.use(session({
-  secret: process.env.SESSION_SECRET || 'your-secret-key-change-this',
+  secret: process.env.SESSION_SECRET,
   resave: false,
   saveUninitialized: false,
   store: MongoStore.create({
@@ -97,9 +103,10 @@ async function initializeAdmin() {
   try {
     const adminExists = await User.findOne({ username: 'admin' });
     if (!adminExists) {
+      const adminPassword = process.env.ADMIN_PASSWORD || 'admin123';
       await User.create({
         username: 'admin',
-        password: 'admin123',
+        password: adminPassword,
         isAdmin: true,
         isSuperAdmin: true,
         isOwner: false,
@@ -109,7 +116,10 @@ async function initializeAdmin() {
         isGuest: false,
         adminLevel: 'super'
       });
-      console.log('✅ Admin user created (admin/admin123)');
+      console.log('✅ Admin user created (username: admin)');
+      if (!process.env.ADMIN_PASSWORD) {
+        console.warn('⚠️ WARNING: Using default admin password. Set ADMIN_PASSWORD environment variable for security!');
+      }
     }
   } catch (error) {
     console.error('⚠️ Error creating admin:', error.message);
