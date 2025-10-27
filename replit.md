@@ -83,6 +83,7 @@ UID Manager is a professional web application for managing User IDs (UIDs) with 
 ### Required (App Won't Start Without These)
 - **SESSION_SECRET**: Secure session secret key (CRITICAL - app will exit if missing)
 - **MONGODB_URI**: MongoDB connection string (required for database)
+- **ADMIN_PASSWORD**: Admin account password (CRITICAL - app will exit if missing and no admin exists)
 
 ### Discord Integration
 - **DISCORD_CLIENT_ID**: Discord OAuth application client ID
@@ -101,8 +102,6 @@ UID Manager is a professional web application for managing User IDs (UIDs) with 
 - **EMAIL_PASS**: Email password or app-specific password
 - **EMAIL_FROM**: From address for emails
 
-### Admin Account
-- **ADMIN_PASSWORD**: Admin account password (defaults to 'admin123' if not set, NOT RECOMMENDED)
 
 ## User Preferences
 - **UI Style**: Modern, smooth, professional design with gradients and animations
@@ -129,10 +128,23 @@ Server runs on port 5000 and binds to 0.0.0.0 for Replit compatibility.
 - Network fingerprinting prevents multi-device access for regular users
 - Admins and Guests exempt from network fingerprinting
 
-## Known Issues / TODO
-1. Consider implementing password hashing (bcrypt) instead of plaintext storage
-2. Update deprecated passport-discord package to maintained alternative
-3. Review and fix npm security vulnerabilities (2 high severity)
+## Security Status
+
+**Current Status:** Development/Testing Ready
+**Production Ready:** ⚠️ NO - Critical security items must be addressed first
+
+### Critical Security Issues to Address Before Production:
+1. **Password Storage:** Passwords are currently stored in plaintext. Must implement bcrypt hashing before production use.
+2. **Deprecated Package:** passport-discord package is no longer maintained. Should migrate to maintained alternative.
+3. **NPM Vulnerabilities:** 2 high severity vulnerabilities need review and remediation.
+
+### Security Features Implemented:
+- ✅ SESSION_SECRET is required (app will not start without it)
+- ✅ ADMIN_PASSWORD is required (no default fallback)
+- ✅ Network fingerprinting prevents account sharing
+- ✅ Two-Factor Authentication (2FA) available
+- ✅ Session security with httpOnly cookies
+- ✅ Activity logging and login history
 
 ## Dependencies
 See package.json for full list. Key dependencies:
@@ -151,4 +163,4 @@ For issues or questions about the UID Manager application, contact the administr
 ---
 **Last Updated:** October 27, 2025
 **Version:** 2.0.0
-**Status:** Production Ready (pending environment variable configuration)
+**Status:** Development/Testing Ready (NOT production-ready until password hashing implemented)

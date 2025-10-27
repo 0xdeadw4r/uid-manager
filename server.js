@@ -103,10 +103,15 @@ async function initializeAdmin() {
   try {
     const adminExists = await User.findOne({ username: 'admin' });
     if (!adminExists) {
-      const adminPassword = process.env.ADMIN_PASSWORD || 'admin123';
+      if (!process.env.ADMIN_PASSWORD) {
+        console.error('❌ FATAL: ADMIN_PASSWORD environment variable is required to create admin account!');
+        console.error('❌ Set ADMIN_PASSWORD to a secure password before starting the application');
+        process.exit(1);
+      }
+      
       await User.create({
         username: 'admin',
-        password: adminPassword,
+        password: process.env.ADMIN_PASSWORD,
         isAdmin: true,
         isSuperAdmin: true,
         isOwner: false,
@@ -117,9 +122,6 @@ async function initializeAdmin() {
         adminLevel: 'super'
       });
       console.log('✅ Admin user created (username: admin)');
-      if (!process.env.ADMIN_PASSWORD) {
-        console.warn('⚠️ WARNING: Using default admin password. Set ADMIN_PASSWORD environment variable for security!');
-      }
     }
   } catch (error) {
     console.error('⚠️ Error creating admin:', error.message);
