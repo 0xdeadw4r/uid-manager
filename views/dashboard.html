@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - UID Manager</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        .dashboard-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: #ffffff;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            padding: 1.5rem;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 600;
+            color: #1a1a1a;
+        }
+
+        .quick-actions {
+            background: #ffffff;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .quick-actions h3 {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #1a1a1a;
+            margin-bottom: 1rem;
+        }
+
+        .action-buttons {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+
+        .action-btn {
+            display: block;
+            padding: 1rem;
+            background: #1a1a1a;
+            color: #ffffff;
+            text-decoration: none;
+            border-radius: 4px;
+            text-align: center;
+            font-weight: 500;
+            font-size: 14px;
+            transition: background 0.2s;
+        }
+
+        .action-btn:hover {
+            background: #333;
+        }
+
+        .action-btn.secondary {
+            background: #f5f5f5;
+            color: #1a1a1a;
+            border: 1px solid #e0e0e0;
+        }
+
+        .action-btn.secondary:hover {
+            background: #e8e8e8;
+        }
+
+        .welcome-message {
+            font-size: 1.8rem;
+            font-weight: 600;
+            color: #1a1a1a;
+        }
+
+        .uid-management {
+            background: #ffffff;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .uid-management h3 {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #1a1a1a;
+            margin-bottom: 1rem;
+        }
+
+        .section-description {
+            font-size: 13px;
+            color: #666;
+            margin-bottom: 1rem;
+            line-height: 1.5;
+        }
+
+        .info-notice {
+            background: #e3f2fd;
+            border-left: 3px solid #2196f3;
+            padding: 0.75rem;
+            border-radius: 4px;
+            margin-bottom: 1rem;
+            font-size: 12px;
+            color: #1565c0;
+            line-height: 1.5;
+        }
+
+        .delete-uid-form {
+            display: flex;
+            gap: 1rem;
+            max-width: 500px;
+        }
+
+        .delete-uid-form input {
+            flex: 1;
+        }
+
+        .delete-uid-form button {
+            background: #dc2626;
+            color: #ffffff;
+            border: none;
+            padding: 0.8rem 1.5rem;
+            border-radius: 4px;
+            font-weight: 500;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .delete-uid-form button:hover {
+            background: #b91c1c;
+        }
+
+        .delete-uid-form button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+
+<body>
+    <nav>
+        <h1>UID Manager</h1>
+        <div class="nav-links">
+            <a href="/dashboard">Dashboard</a>
+            <a href="/packages">Packages</a>
+            <a href="/admin" id="adminLink" style="display:none;">Admin</a>
+            <!-- ADD THIS LINE BELOW 👇 -->
+            <a href="/buy-credits">Buy Credits</a>
+            <!-- END OF NEW LINE -->
+            <a href="/invoices">Invoices</a>
+            <a href="/settings">Settings</a>
+            <a href="/security">Security</a>
+            <button onclick="logout()">Logout</button>
+        </div>
+    </nav>
+
+
+    <div class="container">
+        <div class="header">
+            <h2 class="welcome-message">Welcome, <span id="username">User</span></h2>
+            <div class="credits-badge">
+                <span id="credits">0</span> Credits
+            </div>
+        </div>
+
+        <div class="dashboard-stats">
+            <div class="stat-card">
+                <div class="stat-label">Account Type</div>
+                <div class="stat-value" id="accountType">User</div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-label">Available Credits</div>
+                <div class="stat-value" id="creditCount">0</div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-label">Status</div>
+                <div class="stat-value">Active</div>
+            </div>
+        </div>
+
+        <div class="quick-actions">
+            <h3>Quick Actions</h3>
+            <div class="action-buttons">
+                <a href="/packages" class="action-btn">
+                    Create New UID
+                </a>
+                <a href="/packages" class="action-btn secondary">
+                    View All Packages
+                </a>
+                <a href="/security" class="action-btn secondary">
+                    Security Settings
+                </a>
+            </div>
+        </div>
+
+        <div class="uid-management">
+            <h3>UID Management</h3>
+            <p class="section-description">
+                Delete a UID from the system. You can only delete UIDs that you created. This action cannot be undone.
+            </p>
+            <div class="info-notice">
+                <strong>Requirements:</strong> Two-Factor Authentication must be enabled to delete UIDs. You can only
+                delete UIDs created by your account.
+            </div>
+            <form class="delete-uid-form" id="deleteUidForm">
+                <input type="text" id="deleteUid" placeholder="Enter UID to delete" required pattern="[0-9]+"
+                    title="UID must contain only numbers">
+                <button type="submit" id="deleteBtn">Delete UID</button>
+            </form>
+            <div id="deleteMessage"></div>
+        </div>
+    </div>
+
+    <script src="/js/main.js"></script>
+    <script src="/js/notifications.js"></script>
+    <script>
+        async function loadDashboard() {
+            const user = await fetchUser();
+            if (user) {
+                document.getElementById('username').textContent = user.username;
+
+                const credits = user.credits || 0;
+                document.getElementById('credits').textContent = credits;
+                document.getElementById('creditCount').textContent = credits;
+
+                // Determine account type based on role hierarchy
+                let accountType = 'User';
+                if (user.isSuperAdmin) {
+                    accountType = 'Super Administrator';
+                } else if (user.isOwner) {
+                    accountType = 'Owner';
+                } else if (user.isLimitedAdmin) {
+                    accountType = 'Limited Admin';
+                } else if (user.isAdmin) {
+                    accountType = 'Administrator';
+                } else if (user.isGuest) {
+                    accountType = 'Guest';
+                }
+                document.getElementById('accountType').textContent = accountType;
+
+                // Show admin link for Admin, Super Admin, Owner, and Limited Admin
+                if (user.isAdmin || user.isSuperAdmin || user.isOwner || user.isLimitedAdmin) {
+                    document.getElementById('adminLink').style.display = 'block';
+                }
+            }
+        }
+
+        // Delete UID functionality with toast notifications
+        document.getElementById('deleteUidForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const uid = document.getElementById('deleteUid').value.trim();
+            const deleteBtn = document.getElementById('deleteBtn');
+
+            if (!/^[0-9]+$/.test(uid)) {
+                toast.error('UID must contain only numbers');
+                return;
+            }
+
+            if (!confirm(`Delete UID ${uid}?\n\nYou can only delete UIDs you created.\n\nThis action cannot be undone.`)) {
+                return;
+            }
+
+            deleteBtn.disabled = true;
+            deleteBtn.textContent = 'Deleting...';
+
+            try {
+                const response = await fetch('/api/delete-uid', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ uid }),
+                    credentials: 'include'
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    toast.success(`UID ${uid} deleted successfully!`);
+                    document.getElementById('deleteUidForm').reset();
+                } else {
+                    if (data.requires2FA) {
+                        toast.warning('Enable 2FA in Security settings to delete UIDs');
+                    } else if (data.ownership === false) {
+                        toast.error('You can only delete UIDs you created');
+                    } else {
+                        toast.error(data.error || 'Failed to delete UID');
+                    }
+                }
+            } catch (error) {
+                toast.error('Connection error. Please try again.');
+            } finally {
+                deleteBtn.disabled = false;
+                deleteBtn.textContent = 'Delete UID';
+            }
+        });
+
+        function showDeleteMessage(text, type) {
+            const msg = document.getElementById('deleteMessage');
+            msg.textContent = text;
+            msg.className = type;
+            msg.style.display = 'block';
+            setTimeout(() => {
+                msg.style.display = 'none';
+            }, 5000);
+        }
+
+        loadDashboard();
+    </script>
+
+</body>
+
+</html>

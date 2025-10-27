@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Packages - UID Manager</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        .packages-header {
+            margin-bottom: 2rem;
+        }
+
+        .packages-title {
+            font-size: 1.8rem;
+            font-weight: 600;
+            color: #1a1a1a;
+        }
+
+        .create-uid-section {
+            margin-top: 3rem;
+            background: #ffffff;
+            padding: 2rem;
+            border-radius: 6px;
+            border: 1px solid #e0e0e0;
+        }
+
+        .create-uid-section h3 {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #1a1a1a;
+            margin-bottom: 1.5rem;
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .btn-primary {
+            flex: 1;
+            padding: 0.8rem;
+            background: #1a1a1a;
+            color: #ffffff;
+            border: none;
+            border-radius: 4px;
+            font-weight: 500;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: #333;
+        }
+
+        .btn-primary:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .package-info {
+            background: #f5f5f5;
+            padding: 1rem;
+            border-radius: 4px;
+            margin-bottom: 1rem;
+            font-size: 13px;
+            color: #666;
+        }
+    </style>
+</head>
+
+<body>
+    <nav>
+        <h1>UID Manager</h1>
+        <div class="nav-links">
+            <a href="/dashboard">Dashboard</a>
+            <a href="/packages">Packages</a>
+            <a href="/admin" id="adminLink" style="display:none;">Admin</a>
+            <!-- ADD THIS LINE BELOW 👇 -->
+            <a href="/buy-credits">Buy Credits</a>
+            <!-- END OF NEW LINE -->
+            <a href="/invoices">Invoices</a>
+            <a href="/settings">Settings</a>
+            <a href="/security">Security</a>
+            <button onclick="logout()">Logout</button>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="header">
+            <h2 class="packages-title">Duration Packages</h2>
+            <div class="credits-badge">
+                <span id="userCredits">0</span> Credits
+            </div>
+        </div>
+
+        <div class="package-info">
+            Select a package below based on how long you need the UID to remain active. Each package costs a different
+            number of credits.
+        </div>
+
+        <div id="packagesGrid" class="packages-grid"></div>
+
+        <div class="create-uid-section">
+            <h3>Create New UID</h3>
+            <form id="createUidForm">
+                <input type="text" id="uid" placeholder="Enter UID (e.g., 123456789)" required pattern="[0-9]+"
+                    title="UID must contain only numbers">
+                <select id="packageSelect" required>
+                    <option value="">Select Duration Package</option>
+                </select>
+                <div class="form-actions">
+                    <button type="submit" class="btn-primary" id="createBtn">
+                        Create UID
+                    </button>
+                </div>
+            </form>
+            <div id="message"></div>
+        </div>
+    </div>
+
+    <script src="/js/main.js"></script>
+    <script src="/js/notifications.js"></script>
+    <script>
+        let packages = {};
+        let userCredits = 0;
+        const createBtn = document.getElementById('createBtn');
+
+        async function loadPackages() {
+            const user = await fetchUser();
+            if (!user) return;
+
+            userCredits = user.credits;
+            document.getElementById('userCredits').textContent = userCredits;
+
+            // Show admin link for all admin roles
+            if (user.isAdmin || user.isSuperAdmin || user.isOwner || user.isLimitedAdmin) {
+                document.getElementById('adminLink').style.display = 'block';
+            }
+
+            const response = await fetch('/api/packages', {
+                credentials: 'include'
+            });
+            packages = await response.json();
+
+            const grid = document.getElementById('packagesGrid');
+            const select = document.getElementById('packageSelect');
+
+            Object.entries(packages).forEach(([id, pkg]) => {
+                const card = document.createElement('div');
+                card.className = `package-card ${pkg.popular ? 'popular' : ''}`;
+
+                const canAfford = userCredits >= pkg.credits;
+
+                card.innerHTML = `
+                    ${pkg.popular ? '<div class="popular-badge">Popular</div>' : ''}
+                    <h3>${pkg.name}</h3>
+                    <div class="hours">${pkg.hours} Hours</div>
+                    <div class="price">$${pkg.price.toFixed(2)}</div>
+                    <div class="credits">${pkg.credits} Credits</div>
+                    <button onclick="selectPackage('${id}')" ${!canAfford ? 'disabled' : ''}>
+                        ${canAfford ? 'Select' : 'Insufficient Credits'}
+                    </button>
+                `;
+
+                grid.appendChild(card);
+
+                const option = document.createElement('option');
+                option.value = id;
+                option.textContent = `${pkg.name} (${pkg.hours}h) - ${pkg.credits} Credits`;
+                if (!canAfford) {
+                    option.disabled = true;
+                    option.textContent += ' [Not Enough Credits]';
+                }
+                select.appendChild(option);
+            });
+        }
+
+        function selectPackage(packageId) {
+            document.getElementById('packageSelect').value = packageId;
+            document.getElementById('uid').focus();
+            toast.info(`Selected ${packages[packageId].name} package`);
+        }
+
+        document.getElementById('createUidForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const uid = document.getElementById('uid').value.trim();
+            const packageId = document.getElementById('packageSelect').value;
+
+            if (!packageId) {
+                toast.error('Please select a duration package');
+                return;
+            }
+
+            if (!/^[0-9]+$/.test(uid)) {
+                toast.error('UID must contain only numbers');
+                return;
+            }
+
+            createBtn.disabled = true;
+            createBtn.textContent = 'Creating...';
+
+            try {
+                const response = await fetch('/api/create-uid', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ uid, packageId }),
+                    credentials: 'include'
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    toast.success(`UID ${data.uid} created successfully! Credits remaining: ${data.creditsRemaining}`);
+                    userCredits = data.creditsRemaining;
+                    document.getElementById('userCredits').textContent = userCredits;
+                    document.getElementById('createUidForm').reset();
+
+                    setTimeout(() => {
+                        location.reload();
+                    }, 2000);
+                } else {
+                    if (data.requires2FA) {
+                        toast.warning('Please enable 2FA in Security settings first');
+                    } else if (data.error && data.error.includes('Insufficient')) {
+                        toast.error(`Not enough credits! You have ${data.current}, but need ${data.required}`);
+                    } else if (data.error && data.error.includes('already exists')) {
+                        toast.error('This UID already exists');
+                    } else {
+                        toast.error(data.error || 'Failed to create UID');
+                    }
+                    createBtn.disabled = false;
+                    createBtn.textContent = 'Create UID';
+                }
+            } catch (error) {
+                toast.error('Connection error. Please try again.');
+                createBtn.disabled = false;
+                createBtn.textContent = 'Create UID';
+            }
+        });
+
+        function showMessage(text, type) {
+            const msg = document.getElementById('message');
+            msg.textContent = text;
+            msg.className = type;
+            msg.style.display = 'block';
+            setTimeout(() => {
+                msg.style.display = 'none';
+            }, 5000);
+        }
+
+        loadPackages();
+    </script>
+</body>
+
+</html>
